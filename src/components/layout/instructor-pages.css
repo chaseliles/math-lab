@@ -1,0 +1,581 @@
+/* Dashboard skin for the rest of the instructor shell (not the class board). */
+
+.lab-shell {
+  --duration-stagger: 40ms;
+  --duration-fast: 250ms;
+  --duration-slow: 400ms;
+  --duration-very-slow: 500ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --distance-medium: 12px;
+  --blur-medium: 3px;
+}
+
+/* Problem editor: the preview is the page header and stays pinned. */
+.lab-shell-main:has(.editor-banner) {
+  height: 100vh;
+  overflow: auto;
+  padding: 0 !important;
+}
+.lab-shell-main .ml-page-in:has(.editor-banner) > * {
+  animation: none;
+}
+.editor-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.15rem 1.75rem 1.2rem;
+  background: var(--lab-void, #07070a);
+  border-bottom: 1px solid rgba(77, 138, 255, 0.28);
+  color: var(--lab-ink, #f3f5fb);
+  animation: editor-banner-in 420ms var(--lab-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+@keyframes editor-banner-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.editor-banner-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+.editor-banner-title {
+  min-width: 0;
+}
+.editor-banner-title h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  color: var(--lab-ink, #f3f5fb);
+}
+.editor-banner-back {
+  display: inline-block;
+  margin-top: 0.7rem;
+  font-size: 0.95rem;
+  font-weight: 300;
+  color: var(--lab-dim, #c8c9ce);
+}
+.editor-banner-back:hover {
+  color: var(--lab-ink, #f3f5fb);
+}
+.rich-editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.rich-editor-bar button {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lab-dim, #c8c9ce);
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+}
+.rich-editor-body {
+  min-height: 9rem;
+  margin-top: 0.55rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.85rem;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--lab-ink, #f3f5fb);
+  font-size: 1.05rem;
+  line-height: 1.55;
+  outline: none;
+}
+.rich-editor-body.is-compact {
+  min-height: 2.6rem;
+}
+.rich-editor-body p {
+  margin: 0 0 0.75rem;
+}
+.rich-editor-body:focus {
+  box-shadow: inset 0 0 0 1px rgba(77, 138, 255, 0.45);
+}
+.rich-math {
+  display: inline-block;
+  cursor: pointer;
+  margin: 0 0.15rem;
+  padding: 0 0.2rem;
+  border-radius: 0.35rem;
+  background: rgba(77, 138, 255, 0.12);
+}
+.rich-math.is-selected {
+  box-shadow: inset 0 0 0 1px rgba(77, 138, 255, 0.7);
+}
+.rich-math-panel {
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(77, 138, 255, 0.28);
+}
+.rich-editor-body table {
+  width: 100%;
+  margin: 0.6rem 0;
+  border-collapse: collapse;
+}
+.rich-editor-body th,
+.rich-editor-body td {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 0.35rem 0.55rem;
+  min-width: 4rem;
+  vertical-align: top;
+}
+.rich-editor-body th {
+  background: rgba(77, 138, 255, 0.12);
+  font-weight: 500;
+}
+.rich-editor-body img {
+  display: inline-block;
+  max-width: 16rem;
+  max-height: 12rem;
+  margin: 0.2rem 0.35rem;
+  vertical-align: middle;
+  border-radius: 0.4rem;
+}
+.math-text table {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.lab-shell .math-text thead,
+.app-page-bg .math-text thead {
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+}
+.lab-shell .math-text tbody,
+.app-page-bg .math-text tbody,
+.lab-shell .math-text tr,
+.app-page-bg .math-text tr,
+.lab-shell .math-text th,
+.app-page-bg .math-text th,
+.lab-shell .math-text td,
+.app-page-bg .math-text td {
+  background: transparent;
+  color: inherit;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+math-field.rich-math-field {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  font-size: 1.35rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.75rem;
+  background: #0b0b10;
+  color: #f3f5fb;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.question-canvas-bar,
+.question-equation-symbols,
+.question-equation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.question-canvas-label {
+  margin-right: 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--lab-ink, #f3f5fb);
+}
+.question-canvas-bar button,
+.question-equation-symbols button {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lab-dim, #c8c9ce);
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+}
+.question-canvas-hint {
+  margin: 0.45rem 0 0;
+  font-size: 0.8rem;
+  color: var(--lab-faint, #9a9ba3);
+}
+.question-canvas-surface {
+  min-height: 9rem;
+  margin-top: 0.55rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.85rem;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--lab-ink, #f3f5fb);
+  font-size: 1.05rem;
+  line-height: 1.55;
+  outline: none;
+}
+.question-canvas-surface:focus {
+  box-shadow: inset 0 0 0 1px rgba(77, 138, 255, 0.45);
+}
+.question-canvas-surface p {
+  margin: 0 0 0.75rem;
+}
+.question-equation {
+  margin-top: 0.6rem;
+  padding: 0.75rem 0 0.2rem;
+  border-top: 1px solid rgba(77, 138, 255, 0.28);
+}
+.question-equation-preview {
+  min-height: 2.4rem;
+  margin-bottom: 0.55rem;
+  color: var(--lab-ink, #f3f5fb);
+  font-size: 1.25rem;
+}
+.question-equation input[type="text"],
+.question-equation input:not([type]) {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: var(--lab-ink, #f3f5fb);
+  padding: 0.35rem 0;
+  outline: none;
+}
+.question-equation-symbols {
+  margin-top: 0.55rem;
+}
+.question-equation-display,
+.question-equation-actions {
+  margin-top: 0.55rem;
+  font-size: 0.85rem;
+  color: var(--lab-dim, #c8c9ce);
+}
+.editor-categories {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 0.8rem;
+}
+.editor-categories summary {
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--lab-ink, #f3f5fb);
+}
+.editor-categories summary::-webkit-details-marker {
+  color: var(--lab-faint, #9a9ba3);
+}
+.editor-choice-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.35rem 0.2rem;
+}
+.editor-choice-row.is-correct span {
+  color: #6ee7b7;
+}
+.editor-choice-row input[type="text"],
+.editor-choice-row input:not([type]) {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: var(--lab-ink, #f3f5fb);
+  padding: 0.35rem 0;
+  outline: none;
+}
+
+.editor-choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 0.75rem;
+  align-items: start;
+}
+.editor-choice-mark {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding-top: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--lab-dim, #c8c9ce);
+}
+
+.editor-preview {
+  padding: 0.85rem 0 0.2rem;
+  border-top: 1px solid rgba(77, 138, 255, 0.28);
+}
+.editor-banner-label {
+  margin: 0 0 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #c5d4ff;
+}
+.editor-banner-key,
+.editor-banner-key .katex,
+.editor-banner-key .katex * {
+  color: #6ee7b7 !important;
+}
+.editor-banner-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 0.9rem;
+}
+.editor-banner-preview {
+  overflow: visible;
+}
+.editor-banner-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.editor-banner-actions form {
+  margin: 0;
+}
+.editor-banner .editor-banner-delete:hover {
+  color: #fb7185;
+  background: rgba(251, 113, 133, 0.16);
+}
+.editor-body {
+  padding: 1.5rem 1.75rem 2.5rem;
+  animation: ml-card-in 520ms var(--lab-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor-banner,
+  .editor-body {
+    animation: none;
+  }
+}
+@media (max-width: 800px) {
+  .editor-banner {
+    flex-direction: column;
+    padding: 3.35rem 1rem 1.1rem;
+  }
+  .editor-banner-title {
+    flex-basis: auto;
+    min-width: 0;
+  }
+  .editor-banner-actions {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .editor-body {
+    padding: 1.15rem 1rem 2rem;
+  }
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) {
+  background: var(--lab-void);
+  color: var(--lab-ink);
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) .page-hero {
+  border-color: rgba(91, 150, 255, 0.2);
+  background: var(--lab-stage, #0b0b10);
+  box-shadow: 0 0 90px -28px rgba(40, 90, 255, 0.42);
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) .page-hero .hero-grid {
+  background-color: var(--lab-stage, #0b0b10);
+  background-image:
+    radial-gradient(circle at 88% 8%, rgba(91, 150, 255, 0.16), transparent 42%),
+    linear-gradient(180deg, #0b0b10 0%, #07070a 100%);
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) .page-hero h1 span:first-child {
+  letter-spacing: -0.04em;
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) .studio-well {
+  /* Stage chrome lives in page-hero.css — same as the dashboard board. */
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) .bg-white {
+  background-color: #12121a !important;
+  color: var(--lab-ink);
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) .bg-slate-50,
+.lab-shell-main:not(:has(.lab-breakout)) .bg-slate-50\/80,
+.lab-shell-main:not(:has(.lab-breakout)) .bg-slate-50\/90 {
+  background-color: #16161e !important;
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) .text-slate-900,
+.lab-shell-main:not(:has(.lab-breakout)) .text-slate-800,
+.lab-shell-main:not(:has(.lab-breakout)) .text-slate-700 {
+  color: var(--lab-ink) !important;
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) .text-slate-600,
+.lab-shell-main:not(:has(.lab-breakout)) .text-slate-500,
+.lab-shell-main:not(:has(.lab-breakout)) .text-slate-400 {
+  color: var(--lab-dim, #c8c9ce) !important;
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) .border-slate-200,
+.lab-shell-main:not(:has(.lab-breakout)) .border-slate-300,
+.lab-shell-main:not(:has(.lab-breakout)) .border-slate-300\/50 {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) input,
+.lab-shell-main:not(:has(.lab-breakout)) select,
+.lab-shell-main:not(:has(.lab-breakout)) textarea {
+  background-color: #0b0b10;
+  color: var(--lab-ink);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) .ui-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: var(--lab-dim);
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) .ui-btn-on,
+.lab-shell-main:not(:has(.lab-breakout)) .ui-btn-primary {
+  background: #fff;
+  border-color: #fff;
+  color: #0a0a0c;
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) .ui-seg {
+  background: #0b0b10;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) table thead {
+  color: var(--lab-faint);
+}
+
+.lab-shell-main:not(:has(.lab-breakout)) table tbody tr {
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab-shell-main:not(:has(.lab-breakout)) table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .lab-shell .card-live:hover,
+  .app-page-bg .card-live:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+/* Native dark math + status colors (katex defaults to black). */
+.lab-shell .katex,
+.lab-shell .katex-display,
+.lab-shell .katex * {
+  color: var(--lab-ink) !important;
+}
+
+/* Light chips / alerts that survived the slate remap */
+.lab-shell .bg-slate-100,
+.lab-shell .bg-slate-100\/80,
+.lab-shell .bg-slate-50\/70,
+.lab-shell .bg-slate-50\/50,
+.lab-shell .bg-indigo-50\/70,
+.lab-shell .bg-indigo-50\/40,
+.lab-shell .hover\:bg-indigo-50\/40:hover {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+}
+.lab-shell .bg-indigo-50,
+.lab-shell .bg-indigo-50\/80,
+.lab-shell .bg-indigo-50\/50,
+.lab-shell .from-indigo-50\/80,
+.lab-shell .bg-emerald-50,
+.lab-shell .bg-emerald-50\/80,
+.lab-shell .bg-emerald-50\/50,
+.lab-shell .bg-rose-50,
+.lab-shell .bg-rose-50\/80,
+.lab-shell .bg-amber-50 {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+.lab-shell .text-emerald-700,
+.lab-shell .text-emerald-800 {
+  color: #6ee7b7 !important;
+}
+.lab-shell .text-amber-700,
+.lab-shell .text-amber-800,
+.lab-shell .text-amber-900,
+.lab-shell .text-amber-900\/85,
+.lab-shell .text-amber-950 {
+  color: #fde68a !important;
+}
+.lab-shell .text-rose-700,
+.lab-shell .text-rose-800,
+.lab-shell .text-rose-600 {
+  color: #fb7185 !important;
+}
+.lab-shell .text-indigo-900,
+.lab-shell .text-indigo-800,
+.lab-shell .text-indigo-700,
+.lab-shell .text-indigo-600 {
+  color: #c7d2fe !important;
+}
+
+/* Leftover indigo CTAs → dashboard white pills */
+.lab-shell .bg-indigo-600,
+.lab-shell .hover\:bg-indigo-500:hover,
+.lab-shell .bg-indigo-500 {
+  background-color: #fff !important;
+  background-image: none !important;
+  color: #0a0a0c !important;
+  box-shadow: none !important;
+}
+.lab-shell .bg-teal-600 {
+  background-color: #fff !important;
+  color: #0a0a0c !important;
+}
+.lab-shell button[class*="from-indigo"],
+.app-page-bg button[class*="from-indigo"] {
+  background-image: none !important;
+  background-color: #fff !important;
+  color: #0a0a0c !important;
+  box-shadow: none !important;
+}
+
+/* Folio birth — replay on each page via PageShellMotion remount */
+@media (prefers-reduced-motion: no-preference) {
+  .lab-shell-main .ml-page-in > * {
+    animation: ml-card-in 520ms var(--ease-smooth-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  }
+  .lab-shell-main .ml-page-in > *:nth-child(1) {
+    animation-name: ml-view-in;
+    animation-duration: 480ms;
+  }
+  .lab-shell-main .ml-page-in tbody tr {
+    animation: ml-row-in 440ms var(--ease-smooth-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  }
+}
+
+.t-stagger-line {
+  display: block;
+  opacity: 0;
+  transform: translateY(var(--stagger-distance, 12px));
+  transition:
+    opacity var(--stagger-dur, 500ms) var(--stagger-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform var(--stagger-dur, 500ms) var(--stagger-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.t-stagger-line--2 {
+  transition-delay: var(--stagger-stagger, 40ms);
+}
+.t-stagger.is-shown .t-stagger-line {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-stagger-line {
+    transition: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}

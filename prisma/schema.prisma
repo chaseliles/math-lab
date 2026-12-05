@@ -1,0 +1,599 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// SQLite for zero-Docker local MVP. Swap provider to "postgresql" for production.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+}
+
+enum ContestType {
+  NUMBER_SENSE
+  CALCULATOR
+  MATHEMATICS
+  SCIENCE
+  ACCOUNTING
+  COMPUTER_SCIENCE
+  CURRENT_ISSUES
+  LITERARY_CRITICISM
+  SOCIAL_STUDIES
+  SPELLING
+}
+
+enum AnswerType {
+  MULTIPLE_CHOICE
+  NUMBER
+  EXPRESSION
+  TEXT
+}
+
+enum ContentStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PracticeMode {
+  LEARN
+  DRILL
+  SPEED
+  CONTEST
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  SUBMITTED
+  EXPIRED
+  ABANDONED
+}
+
+enum PublishState {
+  DRAFT
+  PUBLISHED
+}
+
+enum ResourceKind {
+  FILE
+  LINK
+  VIDEO
+  FORMULA
+  SHORTCUT
+  TEST
+}
+
+enum ImportJobStatus {
+  PENDING
+  PROCESSING
+  READY_FOR_REVIEW
+  COMPLETED
+  FAILED
+}
+
+enum FeedbackStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  WONTFIX
+}
+
+enum FeedbackSeverity {
+  BUG
+  UX
+  CONTENT
+  OTHER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(STUDENT)
+  active       Boolean  @default(true)
+  xp           Int      @default(0)
+  level        Int      @default(1)
+  bestStreak   Int      @default(0)
+  totalCorrect Int      @default(0)
+  /// Successful credential logins (used for new-user onboarding UX)
+  loginCount   Int      @default(0)
+  /// JSON user prefs (dashboard layouts, UI toggles). See lib/user-prefs.ts
+  prefsJson    String   @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  enrollments   Enrollment[]
+  coursesOwned  Course[]         @relation("CourseOwner")
+  /// Co-instructor / owner memberships (full course access)
+  courseStaff   CourseInstructor[]
+  sessions      AttemptSession[]
+  aiThreads     AiThread[]
+  usageEvents   UsageEvent[]
+  auditLogs     AuditLog[]       @relation("AuditActor")
+  feedback      SiteFeedback[]
+  importJobs    ImportJob[]
+  shortcuts     Shortcut[]       @relation("ShortcutAuthor")
+  shortcutRatings ShortcutRating[]
+  wikiRatings   WikiRating[]
+  videos        VideoLink[]      @relation("VideoAuthor")
+  problemsAuthored ProblemBankItem[] @relation("ProblemAuthor")
+  assignmentsCreated Assignment[] @relation("AssignmentAuthor")
+  teamMemberships ContestTeamMember[]
+  passwordResetRequests PasswordResetRequest[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @default("")
+  joinCode    String   @unique
+  /// JSON array of ContestType strings (legacy quick tags)
+  contestTags String   @default("[]")
+  /// JSON: per-contest theme + per-topic enable/config (see lib/course-settings.ts)
+  settingsJson String  @default("{}")
+  /// Primary owner (creator). Co-coaches are in CourseInstructor; both get full access.
+  ownerId     String
+  owner       User     @relation("CourseOwner", fields: [ownerId], references: [id])
+  /// Optional invite code so another instructor can join as coach (not the student join code).
+  coachInviteCode String @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  enrollments Enrollment[]
+  instructors CourseInstructor[]
+  modules     Module[]
+  assignments Assignment[]
+  importJobs  ImportJob[]
+  meets       MeetEvent[]
+  teams       ContestTeam[]
+  problems    ProblemBankItem[]
+}
+
+/**
+ * Course staff: owner + co-instructors. Any row = full monitoring/config access
+ * for that course (same as owner for day-to-day coaching).
+ * role: "OWNER" | "COACH"
+ */
+model CourseInstructor {
+  id        String   @id @default(cuid())
+  courseId  String
+  userId    String
+  role      String   @default("COACH")
+  createdAt DateTime @default(now())
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, userId])
+  @@index([userId])
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  userId    String
+  courseId  String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  /// JSON string[] of ContestType the student signed up to compete in
+  contestSignupsJson String @default("[]")
+
+  @@unique([userId, courseId])
+}
+
+model Module {
+  id           String       @id @default(cuid())
+  courseId     String
+  course       Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title        String
+  description  String       @default("")
+  position     Int          @default(0)
+  publishState PublishState @default(DRAFT)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  lessons   Lesson[]
+  resources Resource[]
+}
+
+model Lesson {
+  id           String       @id @default(cuid())
+  moduleId     String
+  module       Module       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title        String
+  notes        String       @default("")
+  position     Int          @default(0)
+  publishState PublishState @default(DRAFT)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  resources   Resource[]
+  assignments Assignment[]
+}
+
+model Resource {
+  id       String       @id @default(cuid())
+  moduleId String?
+  module   Module?      @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  lessonId String?
+  lesson   Lesson?      @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  kind     ResourceKind
+  title    String
+  url      String?
+  body     String?
+  fileRel  String?
+  position Int          @default(0)
+  createdAt DateTime    @default(now())
+}
+
+/// Pluggable contest scoring rules
+model ScoringPack {
+  id          String      @id @default(cuid())
+  contest     ContestType
+  name        String
+  description String      @default("")
+  /// JSON: { correctPoints, wrongPoints, skipPoints, skipThroughLastAttempted, timeLimitSec, problemCount, ... }
+  rulesJson   String      @default("{}")
+  isDefault   Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  assignments Assignment[]
+}
+
+model ProblemBankItem {
+  id               String        @id @default(cuid())
+  /// Owning class. Packets stay in this course — never a site-wide bank.
+  courseId         String
+  course           Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  contest          ContestType
+  topic            String        @default("")
+  subtopic         String        @default("")
+  difficulty       Int           @default(3) // 1–5
+  promptMd         String
+  answerType       AnswerType    @default(MULTIPLE_CHOICE)
+  canonicalAnswer  String        @default("")
+  /// JSON for MC choices, graph bounds, etc.
+  interactionJson  String        @default("{}")
+  solutionMd       String        @default("")
+  /// Short student-facing how-to wiki (tips / method) — Markdown + LaTeX, no AI cost
+  wikiMd           String        @default("")
+  /// How many times this wiki was auto-rewritten after low student ratings
+  wikiRewriteCount Int           @default(0)
+  rubricHints      String        @default("")
+  tolerance        Float         @default(0.01)
+  /// Tags: numerical | stated | geometry | band:early etc.
+  tagsJson         String        @default("[]")
+  /// JSON string[] of public image URLs e.g. ["/uploads/problems/.../p2-1.png"]
+  imageRelsJson    String        @default("[]")
+  /// Shared multi-problem stem group within an import
+  stemGroupId      String        @default("")
+  /// Source numbers e.g. "12" or "1-2"
+  sourceProblemNumbers String    @default("")
+  sourceYear       Int?
+  sourceMeet       String        @default("") // InvA, InvB, District, Region, State, Demo
+  status           ContentStatus @default(DRAFT)
+  authorId         String?
+  author           User?         @relation("ProblemAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  assignmentLinks AssignmentProblem[]
+  answers         AttemptAnswer[]
+  aiThreads       AiThread[]
+  wikiRatings     WikiRating[]
+
+  @@index([courseId, contest, status])
+  @@index([contest, status])
+}
+
+/// Student 1–5 star usefulness rating for a problem how-to wiki
+model WikiRating {
+  id        String          @id @default(cuid())
+  problemId String
+  problem   ProblemBankItem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 1 = not useful … 5 = extremely useful
+  stars     Int
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@unique([problemId, userId])
+  @@index([problemId])
+}
+
+model Assignment {
+  id             String       @id @default(cuid())
+  courseId       String?
+  course         Course?      @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  lessonId       String?
+  lesson         Lesson?      @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  title          String
+  description    String       @default("")
+  contest        ContestType
+  mode           PracticeMode @default(DRILL)
+  /// MOCK = full/scrimmage form (fixed problem list). DRILL = topic practice.
+  kind           String       @default("DRILL")
+  topicFilter    String       @default("") // empty = all topics
+  timeLimitSec   Int?
+  problemCount   Int          @default(10)
+  scoringPackId  String?
+  scoringPack    ScoringPack? @relation(fields: [scoringPackId], references: [id], onDelete: SetNull)
+  publishState   PublishState @default(DRAFT)
+  /// If true, pick random from bank matching contest/topic
+  randomFromBank Boolean      @default(true)
+  dueAt          DateTime?
+  sourceYear     Int?
+  sourceMeet     String       @default("")
+  allowPartial   Boolean      @default(false)
+  createdById    String?
+  createdBy      User?        @relation("AssignmentAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  problems AssignmentProblem[]
+  sessions AttemptSession[]
+}
+
+model AssignmentProblem {
+  id           String          @id @default(cuid())
+  assignmentId String
+  assignment   Assignment      @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  problemId    String
+  problem      ProblemBankItem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  position     Int             @default(0)
+
+  @@unique([assignmentId, problemId])
+}
+
+model AttemptSession {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignmentId   String?
+  assignment     Assignment?   @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  contest        ContestType
+  mode           PracticeMode
+  topicFilter    String        @default("")
+  status         SessionStatus @default(IN_PROGRESS)
+  startedAt      DateTime      @default(now())
+  endsAt         DateTime?
+  submittedAt    DateTime?
+  /// Snapshot of problem ids in order JSON string[]
+  problemIdsJson String        @default("[]")
+  scoringPackId  String?
+  /// Final score breakdown JSON
+  scoreJson      String        @default("{}")
+  /// Mock assembly / preflight meta JSON
+  metaJson       String        @default("{}")
+  totalScore     Float         @default(0)
+  maxPossible    Float         @default(0)
+  correctCount   Int           @default(0)
+  wrongCount     Int           @default(0)
+  skipCount      Int           @default(0)
+  xpEarned       Int           @default(0)
+
+  answers AttemptAnswer[]
+
+  @@index([userId, status])
+  @@index([contest, status])
+}
+
+model AttemptAnswer {
+  id          String          @id @default(cuid())
+  sessionId   String
+  session     AttemptSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  problemId   String
+  problem     ProblemBankItem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  position    Int             @default(0)
+  rawAnswer   String          @default("")
+  isCorrect   Boolean?
+  isSkipped   Boolean         @default(false)
+  /// Number Sense: voided/struck answer counts as wrong, not free skip
+  voided      Boolean         @default(false)
+  points      Float           @default(0)
+  timeMs      Int             @default(0)
+  gradedAt    DateTime?
+
+  @@unique([sessionId, problemId])
+}
+
+model Shortcut {
+  id        String      @id @default(cuid())
+  contest   ContestType
+  topic     String      @default("")
+  title     String
+  bodyMd    String
+  position  Int         @default(0)
+  published Boolean     @default(true)
+  /// Student search query that triggered a Grok draft (empty for hand-authored)
+  sourceQuery String    @default("")
+  /// true = waiting for instructor approve/reject before students see it
+  pendingReview Boolean @default(false)
+  authorId  String?
+  author    User?       @relation("ShortcutAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  ratings   ShortcutRating[]
+}
+
+/// Student 1–5 star usefulness rating for a shortcut tip
+model ShortcutRating {
+  id         String   @id @default(cuid())
+  shortcutId String
+  shortcut   Shortcut @relation(fields: [shortcutId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 1 = not useful … 5 = extremely useful
+  stars      Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([shortcutId, userId])
+  @@index([shortcutId])
+}
+
+model VideoLink {
+  id        String      @id @default(cuid())
+  contest   ContestType
+  topic     String      @default("")
+  title     String
+  url       String
+  description String    @default("")
+  position  Int         @default(0)
+  published Boolean     @default(true)
+  authorId  String?
+  author    User?       @relation("VideoAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+model AiThread {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problemId String?
+  problem   ProblemBankItem? @relation(fields: [problemId], references: [id], onDelete: SetNull)
+  messages  String           @default("[]")
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+model ImportJob {
+  id           String          @id @default(cuid())
+  courseId     String?
+  course       Course?         @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  userId       String
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contest      ContestType
+  sourceYear   Int?
+  sourceMeet   String          @default("")
+  fileName     String
+  fileRel      String
+  status       ImportJobStatus @default(PENDING)
+  extractedMd  String          @default("")
+  /// JSON array of draft problem objects
+  draftsJson   String          @default("[]")
+  errorMessage String          @default("")
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+}
+
+model UsageEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  metaJson  String   @default("{}")
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  target    String   @default("")
+  metaJson  String   @default("{}")
+  createdAt DateTime @default(now())
+}
+
+model SiteFeedback {
+  id             String           @id @default(cuid())
+  reporterId     String?
+  reporter       User?            @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+  status         FeedbackStatus   @default(OPEN)
+  severity       FeedbackSeverity @default(BUG)
+  title          String
+  description    String
+  pageUrl        String           @default("")
+  courseId       String?
+  assignmentId   String?
+  problemId      String?
+  answerType     String?
+  promptPreview  String           @default("")
+  screenshotRel  String?
+  userAgent      String           @default("")
+  clientContext  String           @default("{}")
+  instructorNote String           @default("")
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  resolvedAt     DateTime?
+}
+
+model SystemConfig {
+  id    String @id @default("default")
+  /// JSON bag for feature flags and school settings
+  json  String @default("{}")
+  updatedAt DateTime @updatedAt
+}
+
+/// Upcoming meet on a course calendar
+model MeetEvent {
+  id        String   @id @default(cuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title     String
+  /// InvA | InvB | District | Region | State | Other
+  level     String   @default("Other")
+  meetAt    DateTime
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([courseId, meetAt])
+}
+
+/// Varsity / JV lineup for one contest
+model ContestTeam {
+  id        String      @id @default(cuid())
+  courseId  String
+  course    Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  contest   ContestType
+  name      String      @default("Varsity")
+  createdAt DateTime    @default(now())
+  members   ContestTeamMember[]
+
+  @@unique([courseId, contest, name])
+}
+
+model ContestTeamMember {
+  id     String      @id @default(cuid())
+  teamId String
+  userId String
+  /// 1–4 starters, 5+ alternates
+  slot   Int         @default(1)
+  team   ContestTeam @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+}
+
+model PasswordResetRequest {
+  id          String    @id @default(cuid())
+  userId      String
+  status      String    @default("PENDING")
+  createdAt   DateTime  @default(now())
+  fulfilledAt DateTime?
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
