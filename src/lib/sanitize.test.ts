@@ -21,7 +21,7 @@ async function processMathMarkdown(input: string): Promise<string> {
     .use(remarkMath)
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeRaw)
-    .use(rehypeKatex, { throwOnError: false, strict: false, output: "html" })
+    .use(rehypeKatex, { throwOnError: false, strict: false, output: "html" } as never)
     .use(rehypeSanitize, mathSanitizeSchema)
     .use(rehypeStringify)
     .process(input);
