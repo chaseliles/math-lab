@@ -68,7 +68,6 @@ export async function extractPdfImagesToPublic(
   const pageCount = Number(pdf.numPages) || 1;
   const outDir = path.join(
     process.cwd(),
-    "public",
     "uploads",
     "problems",
     jobId
@@ -93,7 +92,7 @@ export async function extractPdfImagesToPublic(
             page,
             index: i + 1,
             kind: "embedded",
-            relUrl: `/uploads/problems/${jobId}/${fileName}`,
+            relUrl: `/api/secure-image?path=problems/${jobId}/${fileName}`,
             absPath,
           });
         }
@@ -114,7 +113,7 @@ export async function extractPdfImagesToPublic(
         page,
         index: 100 + page,
         kind: "page-render",
-        relUrl: `/uploads/problems/${jobId}/${fileName}`,
+        relUrl: `/api/secure-image?path=problems/${jobId}/${fileName}`,
         absPath,
       });
     } catch (e) {
@@ -135,7 +134,6 @@ export function copyImagesToProblemFolder(
   if (!urls?.length) return [];
   const destDir = path.join(
     process.cwd(),
-    "public",
     "uploads",
     "problems",
     problemId
@@ -144,9 +142,15 @@ export function copyImagesToProblemFolder(
   const out: string[] = [];
   for (const url of urls) {
     try {
-      // url like /uploads/problems/jobId/file.png
-      const rel = url.replace(/^\//, "").replace(/^public[\\/]/, "");
-      const from = path.join(process.cwd(), "public", rel);
+      // url like /api/secure-image?path=problems/jobId/file.png or legacy /uploads/problems/jobId/file.png
+      const pathMatch = url.match(/path=(.+)$/);
+      const legacyMatch = url.match(/\/uploads\/problems\/(.+)/);
+      const rel = pathMatch ? pathMatch[1] : (legacyMatch ? legacyMatch[0].replace(/^\//, "") : "");
+      if (!rel) {
+        out.push(url);
+        continue;
+      }
+      const from = path.join(process.cwd(), "uploads", rel.replace(/^uploads[\\/]/, ""));
       if (!fs.existsSync(from)) {
         // still keep original if already under this problem id
         if (url.includes(`/problems/${problemId}/`)) out.push(url);
@@ -157,7 +161,7 @@ export function copyImagesToProblemFolder(
       if (path.resolve(from) !== path.resolve(dest)) {
         fs.copyFileSync(from, dest);
       }
-      out.push(`/uploads/problems/${problemId}/${base}`);
+      out.push(`/api/secure-image?path=problems/${problemId}/${base}`);
     } catch {
       out.push(url);
     }

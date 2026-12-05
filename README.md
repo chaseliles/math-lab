@@ -57,11 +57,6 @@ Set `NEXT_PUBLIC_BASE_PATH` (for example `/math-lab`) to serve under a sub-path.
 The app is a tool. It ships no contest problems, answer keys, or publisher content. Only import material you're allowed to use, and keep imported packets inside your own course, since each course bank is private to that course. Not affiliated with or endorsed by any contest organizer.
 
 ## Known limitations
-
-- **Raw HTML in rendered Markdown.** `MathText` uses `rehype-raw` without sanitization. Problem text, wikis, and AI tutor replies can carry HTML into the page, so content from imports, AI output, or any staff account should be treated as trusted. Adding `rehype-sanitize` (with a KaTeX-friendly schema) is the fix.
-- **No login rate limiting or lockout.** The credentials sign-in has no throttling. AI rate limits are in-memory, per process, and reset on restart.
-- **Shared default passwords.** The demo seed, roster import, and "new user" forms default to one known temporary password, and there's no forced password change on first login.
-- **Uploads live in `public/uploads`.** Problem images are written under `public/` at runtime. Anyone with the URL can read them, and depending on the host they may not be served until a rebuild or a static-file server is configured. Uploads are restricted to PNG, JPG, GIF, and WebP.
 - **SQLite and a single process.** It's built for one school-sized instance. Long PDF imports run in the request process, and there's no job queue.
 - **Dependencies need a major-version pass.** Some audit advisories remain that can only be fixed with major upgrades (Next 16, Prisma 7, KaTeX 0.19). `next-auth` is still on a v5 beta.
 - **Migration history was rebuilt.** Earlier development partly used `prisma db push`. The final `sync_schema` migration brings a fresh database in line with the schema, but it isn't meant to upgrade an old database that has problems without a course.

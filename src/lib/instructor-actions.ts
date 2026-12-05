@@ -315,11 +315,11 @@ export async function updateProblem(formData: FormData) {
     imageRelsJson = "[]";
   }
 
-  // Optional new image uploads
+  // Optional new image uploads (stored in private uploads directory)
   const files = formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0);
   if (files.length) {
     const existing = JSON.parse(imageRelsJson) as string[];
-    const dir = path.join(process.cwd(), "public", "uploads", "problems", id);
+    const dir = path.join(process.cwd(), "uploads", "problems", id);
     fs.mkdirSync(dir, { recursive: true });
     for (const file of files) {
       const ext = safeImageExt(file.name);
@@ -328,7 +328,8 @@ export async function updateProblem(formData: FormData) {
       const abs = path.join(dir, name);
       const buf = Buffer.from(await file.arrayBuffer());
       fs.writeFileSync(abs, buf);
-      existing.push(`/uploads/problems/${id}/${name}`);
+      // Store path for authenticated serving
+      existing.push(`/api/secure-image?path=problems/${id}/${name}`);
     }
     imageRelsJson = JSON.stringify(existing);
   }

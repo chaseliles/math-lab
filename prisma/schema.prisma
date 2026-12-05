@@ -106,6 +106,14 @@ model User {
   loginCount   Int      @default(0)
   /// JSON user prefs (dashboard layouts, UI toggles). See lib/user-prefs.ts
   prefsJson    String   @default("{}")
+  /// Force password change on next login (for accounts with default/temporary passwords)
+  requirePasswordChange Boolean @default(false)
+  /// Track failed login attempts for rate limiting
+  failedLoginAttempts Int      @default(0)
+  /// Timestamp of last failed login (for rate limiting window)
+  lastFailedLoginAt DateTime?
+  /// Timestamp when account was locked out (null if not locked)
+  lockedOutUntil DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

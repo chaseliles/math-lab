@@ -32,7 +32,15 @@ export default function LoginPage() {
     }
     try {
       const s = await fetch("/api/auth/session").then((r) => r.json());
+      const requirePasswordChange = s?.user?.requirePasswordChange;
       const role = s?.user?.role;
+      
+      // Redirect to password change if required
+      if (requirePasswordChange) {
+        router.push("/change-password");
+        return;
+      }
+      
       if (role === "ADMIN") router.push("/admin");
       else if (role === "INSTRUCTOR") router.push("/instructor");
       else router.push("/app");
