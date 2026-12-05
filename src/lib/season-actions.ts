@@ -129,6 +129,7 @@ export async function importRoster(formData: FormData): Promise<void> {
           name,
           passwordHash: tempHash,
           role: "STUDENT",
+          requirePasswordChange: true,
         },
       });
       created += 1;

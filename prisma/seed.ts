@@ -45,12 +45,19 @@ async function main() {
 
   await prisma.user.upsert({
     where: { username: "admin" },
-    update: { passwordHash, role: "ADMIN", name: "Site Admin", active: true },
+    update: { 
+      passwordHash, 
+      role: "ADMIN", 
+      name: "Site Admin", 
+      active: true,
+      requirePasswordChange: true,
+    },
     create: {
       username: "admin",
       name: "Site Admin",
       passwordHash,
       role: "ADMIN",
+      requirePasswordChange: true,
     },
   });
 
@@ -61,12 +68,14 @@ async function main() {
       role: "INSTRUCTOR",
       name: "Demo Coach",
       active: true,
+      requirePasswordChange: true,
     },
     create: {
       username: "instructor",
       name: "Demo Coach",
       passwordHash,
       role: "INSTRUCTOR",
+      requirePasswordChange: true,
     },
   });
 
@@ -77,12 +86,14 @@ async function main() {
       role: "STUDENT",
       name: "Practice Student",
       active: true,
+      requirePasswordChange: true,
     },
     create: {
       username: "student",
       name: "Practice Student",
       passwordHash,
       role: "STUDENT",
+      requirePasswordChange: true,
     },
   });
 

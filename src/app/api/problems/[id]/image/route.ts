@@ -29,10 +29,12 @@ export async function POST(
     );
   }
   const name = `${Date.now()}-${randomBytes(3).toString("hex")}${ext}`;
-  const dir = path.join(process.cwd(), "public", "uploads", "problems", id);
+  // Store in private uploads directory (not public)
+  const dir = path.join(process.cwd(), "uploads", "problems", id);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
-  const url = `/uploads/problems/${id}/${name}`;
+  // Return path that will be served through the authenticated API route
+  const url = `/api/secure-image?path=problems/${id}/${name}`;
 
   const row = await prisma.problemBankItem.findUnique({
     where: { id },

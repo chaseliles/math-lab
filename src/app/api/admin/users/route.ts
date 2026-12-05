@@ -66,8 +66,16 @@ export async function POST(req: Request) {
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
+  // New accounts with default password require a password change
+  const isDefaultPassword = password === "mathlab123";
   const user = await prisma.user.create({
-    data: { username, name, role, passwordHash },
+    data: { 
+      username, 
+      name, 
+      role, 
+      passwordHash,
+      requirePasswordChange: isDefaultPassword,
+    },
   });
   await logAudit(session.user.id, "admin_create_user", user.id, {
     username,

@@ -5,8 +5,10 @@ import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import rehypeRaw from "rehype-raw";
+import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import "katex/dist/katex.min.css";
+import { mathSanitizeSchema } from "@/lib/sanitize";
 import {
   looksLikeMathInner,
   normalizeMathDelimiters,
@@ -77,6 +79,7 @@ export function MathText({
         rehypePlugins={[
           rehypeRaw,
           [rehypeKatex, { throwOnError: false, strict: false, output: "html" }],
+          [rehypeSanitize, mathSanitizeSchema],
         ]}
         components={mdComponents}
       >
